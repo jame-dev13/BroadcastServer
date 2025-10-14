@@ -16,19 +16,24 @@ public class ClientSocket {
          this.socket = new Socket(address, port);
          this.reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
          this.writer = new PrintWriter(socket.getOutputStream(), true);
+         Thread.ofVirtual().start(() -> {
+            try{
+               String msg;
+               while ((msg = reader.readLine()) != null){
+                  System.out.println(msg);
+               }
+            }catch (IOException e){
+               System.out.println(e.getMessage());
+            }
+         });
       } catch (IOException e) {
          throw new RuntimeException("Can't init Socket client.", e);
       }
    }
 
    public void sendMessage(String username, String message) {
-      writer.println(username + ": " + message);
-      try {
-         String response = reader.readLine();
-         System.out.println("Server response: " + response);
-      } catch (IOException e) {
-         throw new RuntimeException("Can't read response from server.", e);
-      }
+      String msg = "[%s]: %s".formatted(username, message);
+      writer.println(msg);
    }
 
    public void close() {
