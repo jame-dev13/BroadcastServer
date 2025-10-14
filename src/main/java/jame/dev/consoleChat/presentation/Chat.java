@@ -14,9 +14,10 @@ public class Chat {
       ClientSocket client = new ClientSocket("127.0.0.1", 8080);
       System.out.println("Enter your name: ");
       String name = sc.nextLine();
-      String line;
-      System.out.println(": ");
-      while(!(line = sc.nextLine()).equals("quit")){
+      String line = "";
+      System.out.print(": ");
+      while(!(line).contains("bye")){
+         line = sc.nextLine();
          client.sendMessage(name, line);
       }
       client.close();

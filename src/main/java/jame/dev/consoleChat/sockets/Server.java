@@ -1,29 +1,28 @@
 package jame.dev.consoleChat.sockets;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.logging.Logger;
 
-public class Server {
+public final class Server {
 
-   private final ServerSocket server;
-   private final ExecutorService executorService;
-   private final List<PrintWriter> msg = new CopyOnWriteArrayList<>();
+   private ServerSocket server;
+   private ExecutorService executorService;
+   private final List<DataOutputStream> outputs = new CopyOnWriteArrayList<>();
+   private static final Logger log = Logger.getLogger(Server.class.getName());
 
    public Server(int port) {
       try {
          server = new ServerSocket(port);
          executorService = Executors.newCachedThreadPool();
-         System.out.println("Server is running on port: " + port);
+         log.severe("Server running on port: " + port);
       } catch (IOException e) {
-         throw new RuntimeException("Can't build the server.", e);
+         log.severe("Can't start the server." + e);
       }
    }
 
@@ -33,28 +32,34 @@ public class Server {
             Socket socket = server.accept();
             executorService.submit(() -> {
                try (
-                       BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-                       PrintWriter writer = new PrintWriter(socket.getOutputStream(), true);
-               ) {
-                  msg.add(writer);
+                       DataInputStream in = new DataInputStream(socket.getInputStream());
+                       DataOutputStream out = new DataOutputStream(socket.getOutputStream()))
+               {
+
+                  outputs.add(out);
 
                   String line;
-                  while (!(line = reader.readLine()).equals("quit")) {
+                  while (!(line = in.readUTF()).contains("bye")) {
                      System.out.println(line);
-                     for (PrintWriter pw : msg) {
-                        pw.println(line);
+                     for (DataOutputStream outputStream : outputs) {
+                        outputStream.writeUTF(line);
                      }
                   }
-                  msg.remove(writer);
+                  if(!outputs.isEmpty()){
+                     for (DataOutputStream outputStream : outputs) {
+                        outputStream.writeUTF(line);
+                     }
+                  }
+                  outputs.remove(out);
                } catch (IOException e) {
-                  throw new RuntimeException(e);
+                  log.severe("Can't open the stream reader: " + e);
                } finally {
                   System.out.println("Client disconnected.");
                }
             });
          }
       } catch (IOException e) {
-         throw new RuntimeException("Can't accept the connection.", e);
+         log.severe("Connection failed: " + e);
       }
    }
 

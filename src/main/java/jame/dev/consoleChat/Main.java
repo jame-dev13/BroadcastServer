@@ -4,7 +4,7 @@ import jame.dev.consoleChat.presentation.Chat;
 
 public class Main {
 
-   public static void main(String[] args) throws InterruptedException {
+   public static void main(String[] args) {
       new Chat();
    }
 }
