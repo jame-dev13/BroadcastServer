@@ -1,12 +1,13 @@
 package jame.dev.consoleChat.sockets;
 
-import java.io.*;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Map;
+import java.util.concurrent.*;
 import java.util.logging.Logger;
 
 public final class Server {
@@ -14,6 +15,8 @@ public final class Server {
    private ServerSocket server;
    private ExecutorService executorService;
    private final List<DataOutputStream> outputs = new CopyOnWriteArrayList<>();
+   private final ConcurrentMap<String, Socket> clients = new ConcurrentHashMap<>();
+   private final ConcurrentMap<String, DataOutputStream> messages = new ConcurrentHashMap<>();
    private static final Logger log = Logger.getLogger(Server.class.getName());
 
    public Server(int port) {
@@ -33,26 +36,27 @@ public final class Server {
             executorService.submit(() -> {
                try (
                        DataInputStream in = new DataInputStream(socket.getInputStream());
-                       DataOutputStream out = new DataOutputStream(socket.getOutputStream()))
-               {
+                       DataOutputStream out = new DataOutputStream(socket.getOutputStream())) {
 
-                  outputs.add(out);
-
+                  //formatear input
+                  String name = in.readUTF().split(" ")[1];
+                  messages.putIfAbsent(name, out);
+                  System.out.println(messages);
                   String line;
-                  while (!(line = in.readUTF()).contains("bye")) {
+                  while ((line = in.readUTF()).equalsIgnoreCase("bye")) {
                      System.out.println(line);
-                     for (DataOutputStream outputStream : outputs) {
-                        outputStream.writeUTF(line);
+                     for (Map.Entry<String, DataOutputStream> entry : messages.entrySet()) {
+                        if (!entry.getKey().equals(name)) {
+                           entry.getValue().writeUTF(line);
+                           entry.getValue().flush();
+                        }
                      }
+
                   }
-                  if(!outputs.isEmpty()){
-                     for (DataOutputStream outputStream : outputs) {
-                        outputStream.writeUTF(line);
-                     }
-                  }
-                  outputs.remove(out);
+                  messages.remove(name);
                } catch (IOException e) {
-                  log.severe("Can't open the stream reader: " + e);
+                  log.severe("Can't open the stream reader: " + e.getMessage());
+
                } finally {
                   System.out.println("Client disconnected.");
                }

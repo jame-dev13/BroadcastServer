@@ -1,10 +1,11 @@
 package jame.dev.consoleChat.sockets;
 
+import jame.dev.consoleChat.presentation.Chat;
+
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.Socket;
-import java.util.Optional;
 import java.util.logging.Logger;
 
 public class ClientSocket {
@@ -25,24 +26,39 @@ public class ClientSocket {
    }
 
    private void handleResponse() {
-      try {
-         String msg;
-         while(Optional.ofNullable(msg = in.readUTF()).isPresent()){
-            System.out.println(msg);
+      while(true){
+         try{
+            String line = in.readUTF();
+            System.out.println(line);
+         }catch (IOException e) {
+            System.out.println("Connection closed.");
+            break;
          }
-      } catch (IOException e) {
-         log.severe("can't handle the response." + e);
       }
    }
 
-   public void sendMessage(String username, String message) {
-      String msg = "[%s]: %s".formatted(username, message);
-      try {
+   public void sendName(String name){
+      String msg = "/name %s".formatted(name);
+      try{
          out.writeUTF(msg);
+         out.flush();
+      }catch (IOException e){
+         log.severe("Can't write name to the server. ");
+      }
+   }
+   public void sendMessage(String message) {
+      try {
+         out.writeUTF(message);
+         out.flush();
       } catch (IOException e) {
          log.severe("Can't write to the server." + e);
       }
    }
+
+   public void privateMsg(String to, String from, String message){
+      String msg = "/private %s %s: %s".formatted(to, from, message);
+   }
+
 
    public void close() {
       try {
@@ -50,5 +66,9 @@ public class ClientSocket {
       } catch (IOException e) {
          log.severe("Can't close the connection." + e);
       }
+   }
+
+   public static void main(String[] args) {
+      new Chat();
    }
 }
