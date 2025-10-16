@@ -8,13 +8,13 @@ import java.io.IOException;
 import java.net.Socket;
 import java.util.logging.Logger;
 
-public class ClientSocket {
+public final class ClientSocket {
    private Socket socket;
    private DataInputStream in;
    private DataOutputStream out;
    private static final Logger log = Logger.getLogger(ClientSocket.class.getName());
 
-   public ClientSocket(String address, int port) {
+   public ClientSocket(final String address, final int port) {
       try {
          this.socket = new Socket(address, port);
          this.in = new DataInputStream(socket.getInputStream());
@@ -28,7 +28,7 @@ public class ClientSocket {
    private void handleResponse() {
       while(true){
          try{
-            String line = in.readUTF();
+            final String line = in.readUTF();
             System.out.println(line);
          }catch (IOException e) {
             System.out.println("Connection closed.");
@@ -37,28 +37,24 @@ public class ClientSocket {
       }
    }
 
-   public void sendName(String name){
-      String msg = "/name %s".formatted(name);
+   public void sendName(final String name){
+      final String msg = "/name %s".formatted(name);
       try{
          out.writeUTF(msg);
          out.flush();
       }catch (IOException e){
-         log.severe("Can't write name to the server. ");
+         log.severe("Can't write name to the server. " + e);
       }
    }
-   public void sendMessage(String message) {
+
+   public void sendMessage(final String message) {
       try {
          out.writeUTF(message);
          out.flush();
       } catch (IOException e) {
-         log.severe("Can't write to the server." + e);
+         log.severe("Can't write to the server. " + e);
       }
    }
-
-   public void privateMsg(String to, String from, String message){
-      String msg = "/private %s %s: %s".formatted(to, from, message);
-   }
-
 
    public void close() {
       try {

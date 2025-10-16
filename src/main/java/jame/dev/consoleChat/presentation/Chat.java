@@ -4,7 +4,7 @@ import jame.dev.consoleChat.sockets.ClientSocket;
 
 import java.util.Scanner;
 
-public class Chat {
+public final class Chat {
    private static final Scanner sc = new Scanner(System.in);
    public Chat(){
       start();
@@ -15,8 +15,9 @@ public class Chat {
       System.out.println("Enter your name: ");
       String name = sc.nextLine();
       client.sendName(name);
+      System.out.println("Type 'bye' to close and exit the chat.");
       String line = "";
-      while(!(line).contains("bye")){
+      while(!line.contains("bye")){
          System.out.print(": ");
          line = sc.nextLine();
          client.sendMessage("/public %s: %s".formatted(name, line));

@@ -14,9 +14,8 @@ public final class Server {
 
    private ServerSocket server;
    private ExecutorService executorService;
-   private final List<DataOutputStream> outputs = new CopyOnWriteArrayList<>();
-   private final ConcurrentMap<String, Socket> clients = new ConcurrentHashMap<>();
-   private final ConcurrentMap<String, DataOutputStream> messages = new ConcurrentHashMap<>();
+   private static final List<DataOutputStream> outputs = new CopyOnWriteArrayList<>();
+   private static final ConcurrentMap<String, DataOutputStream> messages = new ConcurrentHashMap<>();
    private static final Logger log = Logger.getLogger(Server.class.getName());
 
    public Server(int port) {
@@ -29,34 +28,30 @@ public final class Server {
       }
    }
 
-   public synchronized void showResponses() {
+   public void showResponses() {
       try {
          while (true) {
-            Socket socket = server.accept();
+            final Socket socket = server.accept();
             executorService.submit(() -> {
                try (
-                       DataInputStream in = new DataInputStream(socket.getInputStream());
-                       DataOutputStream out = new DataOutputStream(socket.getOutputStream())) {
-
-                  //formatear input
-                  String name = in.readUTF().split(" ")[1];
+                       final DataInputStream in = new DataInputStream(socket.getInputStream());
+                       final DataOutputStream out = new DataOutputStream(socket.getOutputStream()))
+               {
+                  final String name = in.readUTF().split(" ")[1];
                   messages.putIfAbsent(name, out);
-                  System.out.println(messages);
                   String line;
-                  while ((line = in.readUTF()).equalsIgnoreCase("bye")) {
+                  while (!(line = in.readUTF()).contains("bye")) {
                      System.out.println(line);
-                     for (Map.Entry<String, DataOutputStream> entry : messages.entrySet()) {
+                     for (final Map.Entry<String, DataOutputStream> entry : messages.entrySet()) {
                         if (!entry.getKey().equals(name)) {
                            entry.getValue().writeUTF(line);
                            entry.getValue().flush();
                         }
                      }
-
                   }
                   messages.remove(name);
                } catch (IOException e) {
                   log.severe("Can't open the stream reader: " + e.getMessage());
-
                } finally {
                   System.out.println("Client disconnected.");
                }
@@ -68,7 +63,7 @@ public final class Server {
    }
 
    public static void main(String[] args) {
-      Server server = new Server(8080);
+      final Server server = new Server(8080);
       server.showResponses();
    }
 }
