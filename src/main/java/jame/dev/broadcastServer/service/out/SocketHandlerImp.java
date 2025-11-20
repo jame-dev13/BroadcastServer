@@ -1,5 +1,6 @@
 package jame.dev.broadcastServer.service.out;
 
+import jame.dev.broadcastServer.console.ConsoleLog;
 import jame.dev.broadcastServer.service.in.SocketHandlerService;
 import jame.dev.broadcastServer.util.ExecutorServiceUtil;
 
@@ -9,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 
 public class SocketHandlerImp implements SocketHandlerService {
 
+   private static final ConsoleLog LOGGER = ConsoleLog.getInstance();
    private final ExecutorService EXECUTOR = ExecutorServiceUtil.getInstance().getExecutorService();
    private final Socket socket;
    private final BufferedReader reader;
@@ -41,7 +43,7 @@ public class SocketHandlerImp implements SocketHandlerService {
       try {
          this.socket.close();
       } catch (IOException e) {
-         throw new RuntimeException(e.getMessage(), e);
+         LOGGER.logSevere(e.getMessage());
       }
    }
 
@@ -49,10 +51,10 @@ public class SocketHandlerImp implements SocketHandlerService {
       try{
          String line;
          while((line = reader.readLine()) != null){
-            System.out.println(line);
+            LOGGER.logInfo(line);
          }
       }catch (IOException e){
-         System.out.println("Client disconnected: " + e.getMessage());
+         LOGGER.logSevere("Client disconnected: " + e.getMessage());
       }
    }
 
@@ -62,7 +64,7 @@ public class SocketHandlerImp implements SocketHandlerService {
          writer.newLine();
          writer.flush();
       }catch (IOException e){
-         System.out.println("Can't write msg to the server." + e.getMessage());
+         LOGGER.logSevere("Can't write msg to the server." + e.getMessage());
       }
    }
 }

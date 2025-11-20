@@ -1,5 +1,6 @@
 package jame.dev.broadcastServer.service.out;
 
+import jame.dev.broadcastServer.console.ConsoleLog;
 import jame.dev.broadcastServer.service.in.ServerService;
 import jame.dev.broadcastServer.util.ExecutorServiceUtil;
 
@@ -11,6 +12,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutorService;
 
 public class ServerServiceImp implements ServerService {
+   private static final ConsoleLog LOGGER = ConsoleLog.getInstance();
    private static final ExecutorService EXECUTOR = ExecutorServiceUtil.getInstance().getExecutorService();
    private final ConcurrentMap<String, BufferedWriter> outputs = new ConcurrentHashMap<>();
    private final ServerSocket server;
@@ -20,15 +22,15 @@ public class ServerServiceImp implements ServerService {
    }
 
    @Override
-   public void broadcast() throws IOException {
+   public void broadcast() {
       try {
          while (!server.isClosed()) {
-            System.out.println("Server listen on port: " + this.server.getLocalPort());
+            LOGGER.logInfo("Server listen on port: " + this.server.getLocalPort());
             final Socket client = server.accept();
             EXECUTOR.submit(() -> handleClient(client));
          }
       } catch (IOException e) {
-         throw new RuntimeException(e.getMessage(), e);
+         LOGGER.logSevere(e.getMessage());
       }
    }
 
@@ -43,16 +45,16 @@ public class ServerServiceImp implements ServerService {
          String line;
          while(open){
             line = reader.readLine();
-            System.out.println(line);
+            LOGGER.logInfo(line);
             broadcastMsg(name, line);
             if(line.contains("bye")){
                open = false;
-               System.out.println(name + " leaves the room.");
+               LOGGER.logInfo(name + " leaves the room.");
             }
          }
-         try(final BufferedWriter removed = outputs.remove(name)){;}
+         try(final BufferedWriter removed = outputs.remove(name)){}
       } catch (IOException e) {
-         throw new RuntimeException(e);
+         LOGGER.logSevere(e.getMessage());
       }
    }
 
